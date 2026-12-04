@@ -164,12 +164,12 @@ This guide covers how to set up, run, and verify MorselFinds locally. Docker Com
 
 ## 6.1 Prerequisites
 
-| **Tool**                     | **Version**                 | **Used For**                             |
-|------------------------------|-----------------------------|------------------------------------------|
-| Docker and Docker Compose v2 | recent                      | Full local stack (required)              |
-| Node.js                      | 20+ (22 for frontend tests) | Frontend tests, mock mode                |
-| curl                         | any                         | Verification                             |
-| minikube and kubectl         | optional                    | Running the Kubernetes manifests locally |
+| **Tool**                     |                **Used For**              |
+|------------------------------|------------------------------------------|
+| Docker and Docker Compose v2 | Full local stack (required)              |
+| Node.js                      | Frontend tests, mock mode                |
+| curl                         | Verification                             |
+| minikube and kubectl         | Running the Kubernetes manifests locally |
 
 ## 6.2 Environment and configuration
 `git clone https://github.com/jeslyn-wang/ECE1779_Final_Project.git && cd ECE1779_Final_Project`
