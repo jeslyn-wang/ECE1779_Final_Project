@@ -142,7 +142,7 @@ Click any card to open its page. It shows the restaurant's details, its average 
 
 ![review](https://github.com/jeslyn-wang/ECE1779_Final_Project/blob/main/review.png)
 
-5. Follow other people
+**5. Follow other people**
   1. Click a reviewer's name to open their profile. It shows their reviews and follower counts.
   2. Click 'Follow'. The button changes to Following. Click it again to unfollow.
   3. On your own profile (click your name in the top bar), you can click 'Edit name' to change your display name. The page also lists your reviews.
@@ -187,5 +187,99 @@ Real Firebase sign-in is optional for local development. If Firebase configurati
 
 - Verify backend authentication using `AUTH_DEV_BYPASS=true`.
 - Run and test the full UI in mock mode (see Section 6.5.4).
+
+## 6.3 Database initialization and storage
+
+`docker compose up -d --build --wait`
+This starts four services:
+1. `db` runs PostgreSQL 16. On first start, it executes the SQL files in database/ in order: `001_initial_schema.sql`, `002_api_contract_updates.sql`, then `seed.sql`. The seed loads mock users, reviews, and follows.
+2. `import` is a one-shot job. It loads the 300 OpenStreetMap restaurants from `database/restaurant-data-osm.json`. It uses `--if-empty`, so it runs only when the table holds nothing but mock seed rows, and it never overwrites real data.
+3. `backend` starts after the database is healthy and the import has finished.
+4. `frontend` is the Nginx-served React app.
+Database files live in the named volume `postgres_data`, so they survive docker compose down and container recreation. The init scripts run only on an empty volume. To reset to a clean state, use:
+
+## 6.4 Access the application
+UI: http://localhost:8080
+API health: http://localhost:3000/api/health
+Logs: `docker compose logs -f backend`
+
+## 6.5 Verification
+### 6.5.1 Infrastructure health
+```docker compose ps                                  # db, backend, frontend healthy/running; import exited 0
+curl -f http://localhost:3000/api/health           # backend and database reachable
+curl -f http://localhost:8080/                     # frontend served
+curl -s "http://localhost:8080/api/restaurants?pageSize=1"   # Nginx proxies /api to the backend 
+```
+
+### 6.5.2 Data initialization
+```docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT COUNT(*) FROM restaurants"'
+```
+Expect about 300 restaurants. Re-run docker compose up -d and confirm the count doesn't change, which shows the import is idempotent.
+
+### 6.5.3 Key workflows through the API
+With `AUTH_DEV_BYPASS=true` in `.env` (restart the backend after changing it):
+```TOKEN="Bearer dev:mock-alice"
+
+# Protected route without a token is rejected
+curl -s -o /dev/null -w "%{http_code}\n" http://localhost:3000/api/feed          # expect 401
+
+# Browse, search, filter
+curl -s "http://localhost:3000/api/restaurants?q=pizza&sort=rating&pageSize=3"
+
+# Take the first restaurant id from a search (9021 on the seeded data)
+ID=$(curl -s "http://localhost:3000/api/restaurants?q=pizza&pageSize=1" | grep -o '"id":[0-9]*' | head -1 | cut -d: -f2)
+
+# Post a review (201 on first run; 409 if this user already reviewed it)
+curl -s -X POST http://localhost:3000/api/restaurants/$ID/reviews \
+  -H "Authorization: $TOKEN" -H "Content-Type: application/json" \
+  -d '{"rating":5,"body":"Local test"}'
+
+# Follow, then read the personalised feed
+curl -s -X POST http://localhost:3000/api/users/9002/follow -H "Authorization: $TOKEN"
+curl -s http://localhost:3000/api/feed -H "Authorization: $TOKEN"
+```
+
+### 6.5.4 Key workflows in the UI
+- Mock mode (no backend, database, or Firebase): `cd frontend && npm install && npm run dev:mock`, then open the printed URL. All features run on in-browser demo data.
+- Full stack: with the `VITE_FIREBASE_*` values set, rebuild the frontend (`docker compose up -d --build frontend`) and follow the steps in the User Guide: sign up, search, review, follow, and open the feed.
+
+### 6.5.5 Persistence
+After posting a review in 6.5.3, destroy and recreate the database container, then re-query it:
+```docker compose rm -sf db && docker compose up -d --wait
+curl -s "http://localhost:3000/api/restaurants?q=pizza&sort=rating&pageSize=3"    # the review is still there 
+```
+
+The review survives because the data lives in the postgres_data volume, not the container. Running docker compose down -v instead deletes the volume and the data, which confirms the volume is what holds it.
+
+### 6.5.6 Automated tests
+```(cd frontend && npm ci && npm test && npm run build:mock)   # install locked deps, run tests, check build compiles
+
+(cd backend && npm ci && find src scripts -name '*.js' -print0 | xargs -0 -n1 node --check)   # install locked deps, syntax-check every file
+```
+
+The backend has only a syntax check and no test suite. GitHub Actions runs all of the above on every pull request. It also runs `docker compose up --build --wait` and curls both health endpoints, so a green CI run covers the 6.5.1 checks.
+
+## 6.6 Run the Kubernetes manifests locally
+```minikube start && eval $(minikube docker-env)
+docker build -t ece1779-backend:local backend && docker build -t ece1779-frontend:local frontend
+minikube addons enable ingress
+kubectl kustomize --load-restrictor=LoadRestrictionsNone infrastructure/minikube | kubectl apply -f -
+kubectl -n ece1779 get pods         # wait for Running; the db-migrate Job should show Completed 
+```
+
+Re-run the Pod-deletion persistence test from 6.5.5 by deleting the Postgres Pod (`kubectl -n ece1779 delete pod -l app=postgres`) and confirming that the data remains. The overlay changes only the storage class, image source, and local database password, so the production manifests are exercised as written.
+
+## 6.7 Troubleshooting
+- Schema or seed changes don't appear: the init scripts run only on an empty volume. Run `docker compose down -v` and start again.
+- Port already in use: change `POSTGRES_PORT`, `BACKEND_PORT`, or `FRONTEND_PORT` in `.env`.
+- 401 on every protected call: set `AUTH_DEV_BYPASS=true` or `FIREBASE_PROJECT_ID`, then restart the backend.
+- Login page says sign-in isn't configured: the frontend was built without `VITE_FIREBASE_*`. Set them and rebuild the frontend image.
+
+# 7. Deployment Information
+The live web application can be accessed through this URL: [http://146.190.190.85](http://146.190.190.85)
+
+
+
+
 
 
