@@ -5,7 +5,7 @@ Siddharth Joshi - 1012878986
 
 Sree Mukund Vegi - 1006832741
 
-Jeslyn Wang - 1007915838
+Jeslyn Wang (jeslyn.wang@mail.utoronto.ca) - 1007915838
 
 # Video Demo
 [video link!](https://www.youtube.com/watch?v=owbESBRcae0)
