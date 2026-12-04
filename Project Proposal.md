@@ -74,7 +74,7 @@ DigitalOcean Container Registry (DOCR) will store versioned Docker images for Ku
 ### System Diagram
 The system diagram illustrates the deployment of a containerized, full-stack restaurant rating application on a DigitalOcean Kubernetes cluster, comprising React frontend replicas, Node.js backend replicas, and PostgreSQL for persistent data storage.
 
-![Logo](https://github.com/jeslyn-wang/ECE1779_Final_Project/blob/main/Architecture.png)
+![Logo](https://github.com/jeslyn-wang/ECE1779_Final_Project/blob/main/Architecture.jpg)
 
 ### Database Schema Design
 The diagram illustrates the PostgreSQL database schema and relationships between four core entities: Users, Restaurants, Reviews, and Follows. Primary keys uniquely identify each record, while foreign keys establish relationships between users and their reviews, restaurants and their reviews, and users following one another, supporting the application's rating and social networking functionality.
