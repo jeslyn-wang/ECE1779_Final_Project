@@ -278,7 +278,36 @@ Re-run the Pod-deletion persistence test from 6.5.5 by deleting the Postgres Pod
 # 7. Deployment Information
 The live web application can be accessed through this URL: [http://146.190.190.85](http://146.190.190.85)
 
+# 8. AI Assistance & Verification
 
+## 8.1 Where AI contributed
+
+We used Claude mainly as a debugging and configuration aid for the deployment side of the project: GitHub Actions CD failures, Kubernetes behaviour, Docker Compose setup, and DigitalOcean registry access. We pasted in real errors and logs and treated the answers as hypotheses to test. Two examples are recorded in [`ai-session.md`](ai-session.md):
+
+- **Deploy debugging:** diagnosing `ImagePullBackOff` (401) after a deploy.
+- **Automation:** making the restaurant dataset load automatically in Compose and CD, but only when no real data exists.
+
+In both cases the AI helped us find where to look and drafted changes. We still tested them and decided what to keep.
+
+## 8.2 Representative mistakes
+
+The AI's output was useful but not reliable on its first attempt:
+
+- **Wrong diagnosis.** It first guessed that the DigitalOcean registry credential had expired. DigitalOcean's docs say the credentials don't expire by default, so this was wrong. Its real value was explaining that Kubernetes copies `imagePullSecrets` into a Pod only at creation, which is why regenerating the secret didn't fix existing Pods. We confirmed the fix, then made CD refresh the credential on every deploy.
+- **Unsafe suggestion.** It proposed an automatic `rollout undo` on failure. That rolled the Deployments back to a placeholder image, so we replaced it with a diagnostics step that prints Pods, events, and logs.
+- **Logic and integration errors.** Its first "table is empty" check (`id < 9000`) did nothing, because the seed data moves ids past 9000, so a second run re-imported all 300 rows. Its Compose setup also made `docker compose up --wait` fail, because the one-shot import container exits, which would have broken the CI smoke test.
+
+## 8.3 How we verified correctness
+
+We checked every change against the running system:
+
+- **Cluster behaviour:** we fixed the pull-secret problem by hand first, re-ran CD, and confirmed that the Pods came up.
+- **Repeat-run testing:** we ran the importer and Compose changes on throwaway ports and confirmed that a second `up` skips the import and exits 0. This exposed both bugs above.
+- **Pipeline checks:** the CD workflow runs `kubectl rollout status` on every deploy, and CI runs Docker builds and a Compose smoke test against both health endpoints.
+- **Persistence and recovery:** we deleted the Postgres Pod and confirmed the data survived.
+- **Open item:** the CD and minikube versions of the import were not verified until their first deployment. **[Update after running them.]**
+
+Prompts, responses, and our corrections are in [`ai-session.md`](https://github.com/jeslyn-wang/ECE1779_Final_Project/blob/main/ai-session.md).
 
 
 
