@@ -63,7 +63,7 @@ The system diagram illustrates the deployment of a containerized, full-stack res
 ![Logo](https://github.com/jeslyn-wang/ECE1779_Final_Project/blob/main/Architecture.jpg)
 
 ## 3.4 Advanced Features
-### 3.5.1 CI/CD with GitHub Actions
+### 3.4.1 CI/CD with GitHub Actions
 GitHub Actions automates testing, building, and deployment. Workflows run on designated pushes and pull requests, build and tag the frontend and backend Docker images, and push them to DOCR. When all checks pass, the workflow deploys to Kubernetes and verifies the rollout. This makes deployments more consistent, reduces manual work, and supports version tracking and rollbacks. Credentials are stored as GitHub Actions secrets.
 
 ### 3.4.2 Authentication with Firebase Authentication
