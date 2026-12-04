@@ -7,6 +7,9 @@ Sree Mukund Vegi - 1006832741
 
 Jeslyn Wang - 1007915838
 
+# Video Demo
+[video link!](https://www.youtube.com/watch?v=owbESBRcae0)
+
 # 1. Motivation
 ## 1.1 The Problem
 Discovering and keeping track of restaurants can be overwhelming, especially in Toronto where there is seemingly a different restaurant around every corner. While existing platforms have taken their own approaches to addressing this issue, they leave a gap for a socially-driven and personalized experience. 
@@ -309,6 +312,53 @@ We checked every change against the running system:
 
 Prompts, responses, and our corrections are in [`ai-session.md`](https://github.com/jeslyn-wang/ECE1779_Final_Project/blob/main/ai-session.md).
 
+# 9.Individual Contributions
+
+## Jeslyn
+### Backend and database foundation
+- initial code scaffolding
+- restaurants backend API calls
+
+### Authentication
+- Created the Firebase project and account, and set up the Firebase environment variables, wiring them into Docker Compose, the CD pipeline's build secrets, and production.
+
+### CI/CD
+- Built the GitHub Actions CI pipeline (frontend tests and build, backend check, Docker builds, Compose smoke test) and the CD pipeline that builds, pushes and deploys on merge to main.
+- Fixed pipeline problems: Node version for tests, smoke-test retries, the single-repository registry limit, and the doctl flag.
+- Added a database migration Job to CD.
+
+### Cloud infrastructure and orchestration
+- Provisioned the DigitalOcean Kubernetes cluster, container registry, ingress and block storage.
+- Created the Kubernetes manifests (Deployments, Services, PVC, ConfigMap, Secrets).
+- Hardened the deployment: 2 replicas, readiness and liveness probes, resource limits, Recreate strategy for Postgres, and the registry pull-secret refresh.
+- Added the nightly Postgres backup CronJob and the backup and restore documentation.
+- Added the minikube overlay for running the stack locally.
+- Set up monitoring: metrics-server and DigitalOcean CPU, memory and disk alert policies with email, then demonstrated an alert firing.
+- Added auto-loading of the 300-restaurant dataset in Compose and the migration Job, and aligned Compose with production (Firebase config).
 
 
+# 10. Lessons Learned and Concluding Remarks
 
+## 10.1 Lessons learned
+
+**Automate the deploy path early.** Our CD pipeline failed in several small ways before it worked: a wrong `doctl` flag, a free-tier limit of one registry repository, a Node version mismatch, and a flaky smoke test. Each fix was small, but we found them one failed run at a time. Setting up CI/CD first, with a trivial app, would have surfaced these problems before we had features depending on them.
+
+**Cloud problems are usually about state and context, not code.** Our hardest bug was `ImagePullBackOff` (401). The registry credential was fine for new Pods, but existing Pods had copied a stale `imagePullSecrets` at creation. Understanding when Kubernetes reads configuration mattered more than the YAML itself. We now regenerate the credential on every deploy.
+
+**Stateful services need deliberate design.** PostgreSQL on a ReadWriteOnce block volume forced us to run a single replica with the `Recreate` strategy, because a rolling update would run two database processes against the same data. Persistence, backups, and restore were separate concerns, and each needed its own test.
+
+**Make automation safe to repeat.** Our migration and restaurant-import steps run on every deploy, so they had to be idempotent: schema files can re-run, and seed or import steps run only on an empty database. This took several tries to get right, and we found the bugs only by running the steps twice.
+
+**Be careful with automatic recovery.** We dropped an automatic `rollout undo`, because it could roll back to a revision that was itself broken. Rolling updates with readiness probes already keep the old Pods serving. Good automation includes knowing what not to automate.
+
+**Verify AI suggestions in the real system.** AI sped up debugging, but its first answers were sometimes wrong. Running each change against the cluster or the Compose stack is what caught the errors (see the AI section).
+
+## 10.2 What we would do differently
+
+- **Scope and plan.** Our proposal included email notifications (SendGrid with DigitalOcean Functions) and Google Places seeding. We did not build them and used OpenStreetMap data instead. We should have sized the plan against the time available, and cut features early.
+- **High availability and security.** PostgreSQL is a single point of failure, backups live in the same cluster as the database, and the site runs over plain HTTP. Next steps would be a managed database or replication, off-cluster backups (for example DigitalOcean Spaces), and a domain with TLS through cert-manager.
+- **Observability and testing.** We have resource alerts and probes, but no application metrics or crash alerts, and the backend has only a syntax check. Adding an HPA, request metrics, and backend tests would make the system easier to trust.
+
+## 10.3 Concluding remarks
+
+In this project, we learned about all of the complicated steps that are to get a local app running in the cloud. This application code itself was similar to previous work we've done before, although we did learn more about database design, working with external APIs and the process of wiring frontend and backend. Most of the learning came from containers, orchestration, persistent storage, and pipeline behaviour, and from testing them under failure. We ended with a deployed, automated, observable system that we understand, along with a clear list of its limits.
