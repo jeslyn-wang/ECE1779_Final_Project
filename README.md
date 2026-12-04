@@ -308,7 +308,6 @@ We checked every change against the running system:
 - **Repeat-run testing:** we ran the importer and Compose changes on throwaway ports and confirmed that a second `up` skips the import and exits 0. This exposed both bugs above.
 - **Pipeline checks:** the CD workflow runs `kubectl rollout status` on every deploy, and CI runs Docker builds and a Compose smoke test against both health endpoints.
 - **Persistence and recovery:** we deleted the Postgres Pod and confirmed the data survived.
-- **Open item:** the CD and minikube versions of the import were not verified until their first deployment. **[Update after running them.]**
 
 Prompts, responses, and our corrections are in [`ai-session.md`](https://github.com/jeslyn-wang/ECE1779_Final_Project/blob/main/ai-session.md).
 
