@@ -1,0 +1,191 @@
+# MorselFinds 
+Wasilat Ayinla - 1013902948
+
+Siddharth Joshi - 1012878986
+
+Sree Mukund Vegi - 1006832741
+
+Jeslyn Wang - 1007915838
+
+# 1. Motivation
+## 1.1 The Problem
+Discovering and keeping track of restaurants can be overwhelming, especially in Toronto where there is seemingly a different restaurant around every corner. While existing platforms have taken their own approaches to addressing this issue, they leave a gap for a socially-driven and personalized experience. 
+
+For example, Google Maps provides extensive information about restaurants including ratings, reviews, photos, etc., but its approach to restaurant discovery primarily uses a location-based search and doesn’t take into account personal taste or shared interest with a user’s social circle. Another example is Beli, which uses a much more personalized experience through user rankings and social recommendations but it uses an ELO-style ranking to compare restaurants even if they are from different cuisines and price ranges. 
+
+Given the current climate of the restaurant discovery problem, the team believes there is an opportunity to develop a service that addresses this through a social-first lens, allowing people to engage with the rest of their community while finding where to eat next. 
+
+## 1.2 Intended Users
+Our primary target users are Toronto residents who enjoy exploring new restaurants, sharing dining experiences, and discovering places through recommendations from people with similar interests.
+
+## 1.3 Significance
+Eating is inherently a social activity. From sitting down with your family at dinner to going to a restaurant to celebrate a milestone, the act of eating good food encompasses a large part of our social experiences. However, opportunities to share these experiences and discover new places together are increasingly mediated by fragmented online platforms. 
+
+We believe restaurant discovery can be more engaging when it is treated as a social experience rather than simply a search for the highest-rated establishment. By making it easier to document dining experiences, share opinions with friends, and discover restaurants through community recommendations, our platform aims to extend the social aspect of dining beyond the restaurant itself.
+
+Additionally, a community-driven discovery platform can help increase visibility for local Toronto restaurants and help users make more informed dining decisions.
+
+# 2. Objectives
+The main objective of this project was to design, develop, and deploy a cloud-hosted food discovery and rating website. The goal of the application was to be able to support:
+
+- User registration, login, and basic profile management.
+- Restaurant listings and detail pages.
+- Search or filtering by attributes such as restaurant name, cuisine, or location.
+- User-submitted ratings and written reviews.
+- Display of restaurant rating summaries and community feedback.
+
+The team also had the objective to have the project demonstrate containerization, persistent storage, cloud deployment, orchestration, automated delivery, scaling, and monitoring.
+
+# 3. Technical Stack 
+## 3.1 Overview
+Our application is a cloud-native restaurant rating and review platform for Toronto. Users can browse restaurants, post ratings and reviews, follow other users, and see a feed of reviews from people they follow. We built it as containerized services on DigitalOcean Kubernetes (DOKS), with automated delivery, persistent storage, nightly backups, and basic monitoring. The goal was a system that is reproducible locally, deployed consistently to the cloud, and recoverable from failure.
+
+## 3.2 Application Architecture
+The system has three tiers, each packaged as its own Docker image:
+- Frontend: a React (Vite) single-page app served by Nginx.
+- Backend: a Node.js and Express REST API. It validates requests, enforces business rules, and verifies Firebase ID tokens on protected routes.
+- Database: PostgreSQL stores users, restaurants, reviews, and follows. A relational model fits these related entities, and one database avoids extra operational overhead.
+Firebase Authentication handles identity, so PostgreSQL never stores credentials. Only the backend talks to the database, so business rules are enforced in one place.
+
+## 3.3 Cloud Orchestration
+All workloads run in one ece1779 namespace:
+- **Deployments**: frontend ×2, backend ×2, and PostgreSQL ×1. PostgreSQL uses the Recreate strategy because its ReadWriteOnce volume allows only one writer.
+- **Services and Ingress**: ClusterIP Services give each tier a stable name. The NGINX Ingress Controller routes / and /api to the right Service. The database is reachable only inside the cluster.
+- **Self-healing and updates**: probes keep traffic away from unready Pods and restart hung ones. Rolling updates keep old Pods serving until new ones are Ready. Every Pod has CPU and memory requests and limits.
+- **Configuration**: a ConfigMap holds non-sensitive settings, and Kubernetes Secrets hold the database password.
+- **Jobs**: a db-migrate Job applies the schema and loads restaurant data on each deploy, and the backup CronJob runs nightly.
+
+The system diagram illustrates the deployment of a containerized, full-stack restaurant rating application on a DigitalOcean Kubernetes cluster, comprising React frontend replicas, Node.js backend replicas, and PostgreSQL for persistent data storage.
+
+![Logo](https://github.com/jeslyn-wang/ECE1779_Final_Project/blob/main/Architecture.jpg)
+
+## 3.4 Advanced Features
+### 3.5.1 CI/CD with GitHub Actions
+GitHub Actions automates testing, building, and deployment. Workflows run on designated pushes and pull requests, build and tag the frontend and backend Docker images, and push them to DOCR. When all checks pass, the workflow deploys to Kubernetes and verifies the rollout. This makes deployments more consistent, reduces manual work, and supports version tracking and rollbacks. Credentials are stored as GitHub Actions secrets.
+
+### 3.4.2 Authentication with Firebase Authentication
+Firebase Authentication handles user registration and login, so we did not have to build our own authentication system. The React frontend uses the Firebase SDK, and the Express backend verifies Firebase ID tokens before allowing access to protected features such as submitting reviews and ratings and following other users. PostgreSQL stores only application-specific user and activity data, not authentication credentials.
+
+### 3.4.3 External API Integration
+We populated the restaurant catalogue with 300 Toronto venues queried from OpenStreetMap through the Overpass API. A repeatable importer loads them only into an empty database, so deployments never overwrite live data.
+
+## 3.5 Course Requirements
+**Docker and Docker Compose**: The frontend and backend each have a Dockerfile. Docker Compose runs the frontend, backend, PostgreSQL, and a one-shot restaurant import job locally, with a named volume for database data. The same images are deployed to the cluster, so local behaviour matches production. We also ran the Kubernetes manifests on minikube through a Kustomize overlay.
+
+**PostgreSQL and persistent storage**: In production, PostgreSQL uses a PersistentVolumeClaim on DigitalOcean's do-block-storage class, which provisions a block volume. We demonstrated persistence by deleting the database Pod and confirming the data survived. A nightly CronJob runs pg_dump onto a separate volume and keeps 7 days of dumps. A documented restore procedure exists but has not been tested.
+
+**Deployment provider**: We chose DigitalOcean over Fly.io for greater infrastructure control and an integrated service set: managed Kubernetes, Block Storage, Container Registry, and Load Balancers. The cluster runs in Toronto (tor1) on two s-2vcpu-4gb nodes.
+
+**Orchestration**: We chose Kubernetes over Docker Swarm for self-healing, rolling updates, service discovery, and richer workload management. DOKS manages the control plane, so we operate only our workloads.
+
+**Monitoring and observability**: DigitalOcean alert policies email the team when node CPU exceeds 80%, memory exceeds 85%, or disk exceeds 80%. kubectl top and DigitalOcean Insights show resource usage. Readiness and liveness probes, kubectl logs, and cluster events help diagnose unhealthy workloads. We did not implement application-level metrics.
+
+# 4. Features 
+Our application is a social restaurant review platform for Toronto. Its features are designed to exercise the cloud technologies in the course requirements, not just to deliver user functionality.
+
+## 4.1 Core application features
+**Restaurant Discovery**: Users can browse a catalogue of 300 Toronto restaurants, cafes, and bars. They can search by name, cuisine, neighbourhood, or address, filter by cuisine, sort by rating, review count, or name, and page through results. Each restaurant has a detail page showing its information and reviews.
+
+**Ratings and reviews**: Authenticated users can post a 1–5 star rating and a written review for any restaurant, and later edit or delete their own reviews. The backend enforces one review per user per restaurant and validates all input. Restaurant ratings are aggregated from user reviews.
+
+**Social following and feed**: Users can follow and unfollow others, browse suggested users, and view profiles with their review history. A personalized feed shows the latest reviews from people they follow.
+
+**Taste match**: When two users have reviewed the same restaurants, the app computes a 0–100 compatibility score from the gap between their ratings. This gives users a reason to follow others and makes the social graph more useful.
+
+**Authentication**: Users register and sign in through Firebase Authentication. Protected actions such as reviewing and following require a valid ID token, which the backend verifies on every request.
+
+## 4.2 How the features meet the course requirements
+**Stateful, relational data (PostgreSQL and persistent storage)**: Users, restaurants, reviews, and follows form a relational model. Reviews reference users and restaurants, and follows link users to users. These records must survive restarts, so they exercise persistent block storage, nightly backups, and the Pod-deletion persistence test.
+
+**Multi-tier, independently deployable services (Docker, Docker Compose, Kubernetes)**: The React frontend, Express API, and database map directly to separate containers and Deployments. Search, review, and feed traffic hits the API, so the API tier benefits most from replicas, probes, and rolling updates.
+Cloud deployment and orchestration (DigitalOcean, Kubernetes):  All features are served through a load balancer and path-based ingress on a managed cluster. This shows end-to-end operation on real cloud infrastructure, not only locally.
+
+**Monitoring and observability**: Resource alerts, probes, logs, and cluster events let us check the health of the system that serves these features.
+
+## 4.3 How the features achieve our objectives
+Our objectives were a reproducible, recoverable, cloud-hosted system. Features that read and write relational data demonstrate data durability. The authenticated social features demonstrate secure integration with an external identity provider. Every feature ships through the automated CI/CD pipeline, so each change is tested, containerized, deployed, and verified without manual steps.
+
+# 5. User Guide 
+MorselFinds is a restaurant rating and review app for Toronto. The steps below walk through each main feature. Browsing needs no account, but reviewing, following, and the feed do. It is publicly accessible through: [http://146.190.190.85](http://146.190.190.85)
+
+**1. Create an account and log in**
+  1. Click 'Sign up' in the top-right corner.
+  2. Enter your name (2–50 characters), a valid email, and a password. The password needs at least 8 characters, including a letter and a number.
+  3. Click 'Create account'.
+  4. To return later, click Log in and enter your email and password. Click 'Log out' in the top bar to sign out.
+
+![sign_up](https://github.com/jeslyn-wang/ECE1779_Final_Project/blob/main/sign_up.png)
+
+If you click a protected action while logged out, you are sent to the login page and returned afterwards.
+
+**2. Discover restaurants**
+  1. The home page lists Toronto restaurants as cards.
+  2. Type in the search box to search by name, cuisine, or neighbourhood.
+  3. Click a cuisine chip to filter. Click it again to clear the filter.
+  4. Use the sort menu to order results by 'Top rated', 'Most reviewed', or 'A to Z'.
+  6. Use the pager at the bottom to move between pages.
+  7. If nothing matches, an empty-results message appears with a button to clear your filters.
+
+![discover](https://github.com/jeslyn-wang/ECE1779_Final_Project/blob/main/discover_page.png)
+
+**3. View a restaurant**
+Click any card to open its page. It shows the restaurant's details, its average rating with a ratings breakdown, and a What people are saying section listing every review.
+
+![restaurant](https://github.com/jeslyn-wang/ECE1779_Final_Project/blob/main/restaurant.png)
+
+**4. Write, edit, and delete a review**
+  1. Open a restaurant page while logged in. If you are logged out, click Log in to review.
+  2. Under Write a review, click the stars to choose a rating from 1 to 5. A rating is required.
+  3. Optionally, add a comment of up to 2,000 characters.
+  4. Click 'Post review'. You can have one review per restaurant.
+  5. Your review now appears under Your review. Click 'Edit' to change it, then save. Click 'Delete' and confirm to remove it.
+
+![review](https://github.com/jeslyn-wang/ECE1779_Final_Project/blob/main/review.png)
+
+5. Follow other people
+  1. Click a reviewer's name to open their profile. It shows their reviews and follower counts.
+  2. Click 'Follow'. The button changes to Following. Click it again to unfollow.
+  3. On your own profile (click your name in the top bar), you can click 'Edit name' to change your display name. The page also lists your reviews.
+
+![follow](https://github.com/jeslyn-wang/ECE1779_Final_Project/blob/main/user.png)
+
+**6. Use your feed and taste match**
+  1. Click 'Feed' in the top bar. It shows the latest reviews from people you follow.
+  2. A new feed is empty. Use the 'People' with your taste suggestions to find people to follow.
+  3. A taste match percentage appears on suggested users and profiles, for example "92% taste match · 3 places in common". It measures how closely your ratings agree on restaurants you have both reviewed. 100% means identical ratings, and lower scores mean bigger differences. It only appears once you share at least one restaurant with that person.
+
+![feed](https://github.com/jeslyn-wang/ECE1779_Final_Project/blob/main/feed.png)
+
+# 6. Development Guide 
+This guide covers how to set up, run, and verify MorselFinds locally. Docker Compose is the primary path, because it matches what we deploy. Every command is run from the repo root unless stated.
+
+## 6.1 Prerequisites
+
+| **Tool**                     | **Version**                 | **Used For**                             |
+|------------------------------|-----------------------------|------------------------------------------|
+| Docker and Docker Compose v2 | recent                      | Full local stack (required)              |
+| Node.js                      | 20+ (22 for frontend tests) | Frontend tests, mock mode                |
+| curl                         | any                         | Verification                             |
+| minikube and kubectl         | optional                    | Running the Kubernetes manifests locally |
+
+## 6.2 Environment and configuration
+`git clone https://github.com/jeslyn-wang/ECE1779_Final_Project.git && cd ECE1779_Final_Project`
+`cp .env.example .env`
+
+Edit `.env`. The defaults work as-is, so the only value you must change is `POSTGRES_PASSWORD`.
+| **Variable** | **Purpose** |
+|---|---|
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_PORT` | Database name, credentials, and host port |
+| `BACKEND_PORT` (default: `3000`), `FRONTEND_PORT` (default: `8080`) | Host ports for the API and UI |
+| `FIREBASE_PROJECT_ID` | Allows the backend to verify real Firebase ID tokens |
+| `AUTH_DEV_BYPASS` | Local development only. When set to `true`, a token in the format `Bearer dev:<firebase_uid>` signs you in as the specified user. This setting is ignored when `NODE_ENV=production`, which is configured in Kubernetes. |
+| `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID` | Firebase web app configuration, embedded in the frontend at build time |
+
+The `VITE_FIREBASE_*` values can be found in **Firebase Console → Project settings → Your apps → Web app**. These values are public by design and are safe to include in the frontend. Your `.env` file is git-ignored, so environment-specific values are not committed to the repository.
+
+Real Firebase sign-in is optional for local development. If Firebase configuration is unavailable, you can still:
+
+- Verify backend authentication using `AUTH_DEV_BYPASS=true`.
+- Run and test the full UI in mock mode (see Section 6.5.4).
+
+
