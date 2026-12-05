@@ -174,6 +174,7 @@ This guide covers how to set up, run, and verify MorselFinds locally. Docker Com
 ## 6.2 Environment and configuration
 Run the following command to clone the repository:
 `git clone https://github.com/jeslyn-wang/ECE1779_Final_Project.git && cd ECE1779_Final_Project`
+
 Copy example values to own .env file:
 `cp .env.example .env`
 
@@ -205,7 +206,9 @@ Database files live in the named volume `postgres_data`, so they survive docker 
 
 ## 6.4 Access the application
 UI: http://localhost:8080
+
 API health: http://localhost:3000/api/health
+
 Logs: `docker compose logs -f backend`
 
 ## 6.5 Verification
