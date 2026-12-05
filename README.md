@@ -359,7 +359,7 @@ Prompts, responses, and our corrections are in [`ai-session.md`](https://github.
 - Added shared helpers so restaurants and reviews return the same JSON shape on every route, plus a catch-all error handler that returns clean JSON errors.
 - Used parameterised SQL queries throughout, and an allow-list for sort options, to prevent SQL injection.
 
-### Authentication (backend)
+### Authentication
 - Wrote the Firebase authentication middleware (`requireAuth` and `optionalAuth`), which verifies Firebase ID tokens with `firebase-admin` using only the project ID (no service account key), and creates the user's database row on first sign-in.
 - Added `GET /api/me` and `PATCH /api/me` for sign-up and profile edits.
 - Added the `AUTH_DEV_BYPASS` local testing mode, which lets seed users sign in without Firebase and is disabled automatically when `NODE_ENV=production`.
