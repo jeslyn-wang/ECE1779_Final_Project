@@ -300,8 +300,7 @@ We used Claude mainly as a debugging and configuration aid for the deployment si
 
 - **Deploy debugging:** diagnosing `ImagePullBackOff` (401) after a deploy.
 - **Automation:** making the restaurant dataset load automatically in Compose and CD, but only when no real data exists.
-- **API contract and mock data**: helped draft the endpoint list, JSON shapes and error conventions in API_CONTRACT.md, and the matching mock API and sample data.
-
+  
 In both cases the AI helped us find where to look and drafted changes. We still tested them and decided what to keep.
 
 ## 8.2 Representative mistakes
