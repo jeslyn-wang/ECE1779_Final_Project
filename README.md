@@ -210,20 +210,23 @@ Logs: `docker compose logs -f backend`
 
 ## 6.5 Verification
 ### 6.5.1 Infrastructure health
-```docker compose ps                                  # db, backend, frontend healthy/running; import exited 0
+```
+docker compose ps                                  # db, backend, frontend healthy/running; import exited 0
 curl -f http://localhost:3000/api/health           # backend and database reachable
 curl -f http://localhost:8080/                     # frontend served
 curl -s "http://localhost:8080/api/restaurants?pageSize=1"   # Nginx proxies /api to the backend 
 ```
 
 ### 6.5.2 Data initialization
-```docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT COUNT(*) FROM restaurants"'
+```
+docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT COUNT(*) FROM restaurants"'
 ```
 Expect about 300 restaurants. Re-run docker compose up -d and confirm the count doesn't change, which shows the import is idempotent.
 
 ### 6.5.3 Key workflows through the API
 With `AUTH_DEV_BYPASS=true` in `.env` (restart the backend after changing it):
-```TOKEN="Bearer dev:mock-alice"
+```
+TOKEN="Bearer dev:mock-alice"
 
 # Protected route without a token is rejected
 curl -s -o /dev/null -w "%{http_code}\n" http://localhost:3000/api/feed          # expect 401
@@ -250,14 +253,16 @@ curl -s http://localhost:3000/api/feed -H "Authorization: $TOKEN"
 
 ### 6.5.5 Persistence
 After posting a review in 6.5.3, destroy and recreate the database container, then re-query it:
-```docker compose rm -sf db && docker compose up -d --wait
+```
+docker compose rm -sf db && docker compose up -d --wait
 curl -s "http://localhost:3000/api/restaurants?q=pizza&sort=rating&pageSize=3"    # the review is still there 
 ```
 
 The review survives because the data lives in the postgres_data volume, not the container. Running docker compose down -v instead deletes the volume and the data, which confirms the volume is what holds it.
 
 ### 6.5.6 Automated tests
-```(cd frontend && npm ci && npm test && npm run build:mock)   # install locked deps, run tests, check build compiles
+```
+(cd frontend && npm ci && npm test && npm run build:mock)   # install locked deps, run tests, check build compiles
 
 (cd backend && npm ci && find src scripts -name '*.js' -print0 | xargs -0 -n1 node --check)   # install locked deps, syntax-check every file
 ```
@@ -265,7 +270,8 @@ The review survives because the data lives in the postgres_data volume, not the 
 The backend has only a syntax check and no test suite. GitHub Actions runs all of the above on every pull request. It also runs `docker compose up --build --wait` and curls both health endpoints, so a green CI run covers the 6.5.1 checks.
 
 ## 6.6 Run the Kubernetes manifests locally
-```minikube start && eval $(minikube docker-env)
+```
+minikube start && eval $(minikube docker-env)
 docker build -t ece1779-backend:local backend && docker build -t ece1779-frontend:local frontend
 minikube addons enable ingress
 kubectl kustomize --load-restrictor=LoadRestrictionsNone infrastructure/minikube | kubectl apply -f -
