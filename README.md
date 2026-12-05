@@ -346,6 +346,33 @@ Prompts, responses, and our corrections are in [`ai-session.md`](https://github.
 - Set up monitoring: metrics-server and DigitalOcean CPU, memory and disk alert policies with email, then demonstrated an alert firing.
 - Added auto-loading of the 300-restaurant dataset in Compose and the migration Job, and aligned Compose with production (Firebase config).
 
+## Joshi
+### Architecture design 
+- Drafted the architecture section of the project proposal and the system architecture diagram.
+
+### Backend REST API
+- Implemented every endpoint in the frontend API contract (`frontend/API_CONTRACT.md`), so the React app could switch from mock data to the real backend.
+- Reworked the restaurant endpoints to match the contract: camelCase fields, search across name, cuisine, neighbourhood and address, sorting by rating, review count or name, paging with a total count, and a per-star rating breakdown.
+- Built review creation, editing and deletion, with input validation (whole-star ratings 1–5, text up to 2,000 characters), one review per user per restaurant (409 on duplicates), and author-only edits and deletes (403 otherwise).
+- Built user profiles, follow and unfollow, suggested users, and the personalised feed (latest 50 reviews from followed users).
+- Implemented taste match on the backend using the same formula as the frontend, so scores always agree.
+- Added shared helpers so restaurants and reviews return the same JSON shape on every route, plus a catch-all error handler that returns clean JSON errors.
+- Used parameterised SQL queries throughout, and an allow-list for sort options, to prevent SQL injection.
+
+### Authentication (backend)
+- Wrote the Firebase authentication middleware (`requireAuth` and `optionalAuth`), which verifies Firebase ID tokens with `firebase-admin` using only the project ID (no service account key), and creates the user's database row on first sign-in.
+- Added `GET /api/me` and `PATCH /api/me` for sign-up and profile edits.
+- Added the `AUTH_DEV_BYPASS` local testing mode, which lets seed users sign in without Firebase and is disabled automatically when `NODE_ENV=production`.
+
+### Database
+- Wrote `002_api_contract_updates.sql`: user email; restaurant neighbourhood, price level, image and Google Place ID; review `updated_at`; the one-review-per-restaurant constraint; the 1–5 rating check; and indexes for the API's most frequent queries. It is idempotent, so the migration Job can safely re-run it on every deploy.
+- Fixed a Docker Compose bug where the database init scripts never ran (wrong mount path), and a mismatched default password between the database and backend.
+
+### Testing and integration
+- Tested every endpoint, including the error cases (401, 403, 404, 409, 400), with curl against the seed data, then merged the backend into `main` through a reviewed pull request.
+
+### Presentation
+- Prepared the slide content and presented the project overview, problem, features and cloud architecture.
 
 # 10. Lessons Learned and Concluding Remarks
 
