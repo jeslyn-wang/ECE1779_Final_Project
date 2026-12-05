@@ -376,10 +376,11 @@ Prompts, responses, and our corrections are in [`ai-session.md`](https://github.
 
 ## Sree
 ### Restaurant data and import tooling
-- Built a repeatable script that queries named Toronto food-service listings from OpenStreetMap through Overpass and generates `database/restaurant-data-osm.json`.
-- Prepared the 300-record dataset and an initial PostgreSQL importer, with matching by Google Place ID when available and name/address otherwise. The team later integrated the data load into its guarded initialization workflow.
-- Added data-source and import documentation, including data-quality findings: 97 records lack street addresses, and the dataset includes cafés, fast-food venues, bars, and pubs as well as restaurants.
-- Reviewed the frontend data contract and documented integration considerations for the restaurant fields.
+- Created an initial 35-record Toronto restaurant dataset, then expanded it to 300 named food-service listings from OpenStreetMap using the Overpass API, without requiring a Google Places key.
+- Built `backend/scripts/build_restaurants_osm.js` to query restaurants, cafés, fast-food venues, bars, and pubs in Toronto; normalize available cuisine/address/neighbourhood tags; deduplicate by name, address, and neighbourhood; and generate `database/restaurant-data-osm.json`. Each record retains its OpenStreetMap type and ID for traceability.
+- Prepared an initial PostgreSQL import utility that checks which optional restaurant columns exist and matches existing records by Google Place ID when available, or case-insensitive name and address otherwise. The team later integrated and extended the import into its guarded initialization workflow.
+- Audited the generated dataset and documented its limitations: it has 237 unique names, 54 cuisine labels, and 97 records without street addresses. It is a food-service starting dataset, not a verified list of 300 currently operating restaurants.
+- Documented the source, generation and import steps, OpenStreetMap attribution/licensing considerations, data-quality caveats, and the frontend API fields to preserve in `database/OSM_DATA_SOURCE.md`, `database/RESTAURANT_DATA_README.md`, and the integration checklist.
 
 # 10. Lessons Learned and Concluding Remarks
 
