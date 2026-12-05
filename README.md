@@ -374,6 +374,13 @@ Prompts, responses, and our corrections are in [`ai-session.md`](https://github.
 ### Presentation
 - Prepared the slide content and presented the project overview, problem, features and cloud architecture.
 
+## Sree
+### Restaurant data and import tooling
+- Built a repeatable script that queries named Toronto food-service listings from OpenStreetMap through Overpass and generates `database/restaurant-data-osm.json`.
+- Prepared the 300-record dataset and an initial PostgreSQL importer, with matching by Google Place ID when available and name/address otherwise. The team later integrated the data load into its guarded initialization workflow.
+- Added data-source and import documentation, including data-quality findings: 97 records lack street addresses, and the dataset includes cafés, fast-food venues, bars, and pubs as well as restaurants.
+- Reviewed the frontend data contract and documented integration considerations for the restaurant fields.
+
 # 10. Lessons Learned and Concluding Remarks
 
 ## 10.1 Lessons learned
