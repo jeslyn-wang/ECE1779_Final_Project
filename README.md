@@ -1,5 +1,5 @@
 # MorselFinds 
-Wasilat Ayinla - 1013902948
+Wasilat Ayinla(wasilat.ayinla@mail.utoronto.ca) - 1013902948
 
 Siddharth Joshi (sid.joshi@mail.utoronto.ca) - 1012878986
 
@@ -300,6 +300,7 @@ We used Claude mainly as a debugging and configuration aid for the deployment si
 
 - **Deploy debugging:** diagnosing `ImagePullBackOff` (401) after a deploy.
 - **Automation:** making the restaurant dataset load automatically in Compose and CD, but only when no real data exists.
+- **API contract and mock data**: helped draft the endpoint list, JSON shapes and error conventions in API_CONTRACT.md, and the matching mock API and sample data.
 
 In both cases the AI helped us find where to look and drafted changes. We still tested them and decided what to keep.
 
@@ -381,6 +382,21 @@ Prompts, responses, and our corrections are in [`ai-session.md`](https://github.
 - Prepared an initial PostgreSQL import utility that checks which optional restaurant columns exist and matches existing records by Google Place ID when available, or case-insensitive name and address otherwise. The team later integrated and extended the import into its guarded initialization workflow.
 - Audited the generated dataset and documented its limitations: it has 237 unique names, 54 cuisine labels, and 97 records without street addresses. It is a food-service starting dataset, not a verified list of 300 currently operating restaurants.
 - Documented the source, generation and import steps, OpenStreetMap attribution/licensing considerations, data-quality caveats, and the frontend API fields to preserve in `database/OSM_DATA_SOURCE.md`, `database/RESTAURANT_DATA_README.md`, and the integration checklist.
+
+## Wasilat
+### Frontend
+
+- Built the whole React frontend with Vite: the Discover, Restaurant, Feed, Profile, Auth and Not Found pages, plus shared components (restaurant and review cards, review form, star rating and rating input, follow button, taste match badge, loading/empty/error states).
+- Wrote the frontend API contract (frontend/API_CONTRACT.md). It defines every endpoint, the shared JSON shapes, error formats and status codes, so the backend could be built to match.
+- Built a mock API (npm run dev:mock) that returns exactly the shapes in the contract. This let the frontend be built and demoed before the backend existed, and switch to the real API without code changes.
+- Wrote the HTTP client. It attaches the Firebase ID token to every request and turns 401, 403, 404 and 5xx responses into clear messages, with per-field errors for forms.
+- Defined the taste match formula (100 × (1 − average rating gap / 4)) and documented it so the backend would use the same formula.
+- Added unit tests for the formatting helpers and the taste match calculation.
+
+## Authentication (Frontend)
+-Integrated Firebase Authentication: email/password sign-up and sign-in, an AuthContext that tracks the signed-in user, and a RequireAuth wrapper that protects pages for signed-in users only.
+- Kept Firebase settings in VITE_* environment variables (.env.example) rather than in the code.
+
 
 # 10. Lessons Learned and Concluding Remarks
 
