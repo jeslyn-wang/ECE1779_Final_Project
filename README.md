@@ -172,7 +172,9 @@ This guide covers how to set up, run, and verify MorselFinds locally. Docker Com
 | minikube and kubectl         | Running the Kubernetes manifests locally |
 
 ## 6.2 Environment and configuration
+Run the following command to clone the repository:
 `git clone https://github.com/jeslyn-wang/ECE1779_Final_Project.git && cd ECE1779_Final_Project`
+Copy example values to own .env file:
 `cp .env.example .env`
 
 Edit `.env`. The defaults work as-is, so the only value you must change is `POSTGRES_PASSWORD`.
@@ -184,7 +186,7 @@ Edit `.env`. The defaults work as-is, so the only value you must change is `POST
 | `AUTH_DEV_BYPASS` | Local development only. When set to `true`, a token in the format `Bearer dev:<firebase_uid>` signs you in as the specified user. This setting is ignored when `NODE_ENV=production`, which is configured in Kubernetes. |
 | `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID` | Firebase web app configuration, embedded in the frontend at build time |
 
-The `VITE_FIREBASE_*` values can be found in **Firebase Console → Project settings → Your apps → Web app**. These values are public by design and are safe to include in the frontend. Your `.env` file is git-ignored, so environment-specific values are not committed to the repository.
+The `VITE_FIREBASE_*` values are stored securely in the Firebase project and the teaching team will be sent an email with those values to copy over to their local root .env file. 
 
 Real Firebase sign-in is optional for local development. If Firebase configuration is unavailable, you can still:
 
