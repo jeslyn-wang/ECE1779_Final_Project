@@ -3,7 +3,7 @@ Wasilat Ayinla - 1013902948
 
 Siddharth Joshi - 1012878986
 
-Sree Mukund Vegi - 1006832741
+Sree Mukund Vegi (sree.vegi@mail.utoronto.ca) - 1006832741
 
 Jeslyn Wang (jeslyn.wang@mail.utoronto.ca) - 1007915838
 
