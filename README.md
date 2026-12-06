@@ -12,21 +12,17 @@ Jeslyn Wang (jeslyn.wang@mail.utoronto.ca) - 1007915838
 
 # 1. Motivation
 ## 1.1 The Problem
-Discovering and keeping track of restaurants can be overwhelming, especially in Toronto where there is seemingly a different restaurant around every corner. While existing platforms have taken their own approaches to addressing this issue, they leave a gap for a socially-driven and personalized experience. 
+Toronto has a restaurant on nearly every corner, which makes discovering and keeping track of them overwhelming. Existing platforms leave a gap for a social, personalized experience. Google Maps offers extensive ratings, reviews, and photos, but its discovery is mostly location-based and ignores personal taste and a user's social circle. Beli is more personalized, with rankings and social recommendations, but its ELO-style system compares restaurants even across very different cuisines and price ranges.
 
-For example, Google Maps provides extensive information about restaurants including ratings, reviews, photos, etc., but its approach to restaurant discovery primarily uses a location-based search and doesn’t take into account personal taste or shared interest with a user’s social circle. Another example is Beli, which uses a much more personalized experience through user rankings and social recommendations but it uses an ELO-style ranking to compare restaurants even if they are from different cuisines and price ranges. 
-
-Given the current climate of the restaurant discovery problem, the team believes there is an opportunity to develop a service that addresses this through a social-first lens, allowing people to engage with the rest of their community while finding where to eat next. 
+We saw an opportunity to build a social-first service that lets people engage with their community while deciding where to eat next.
 
 ## 1.2 Intended Users
 Our primary target users are Toronto residents who enjoy exploring new restaurants, sharing dining experiences, and discovering places through recommendations from people with similar interests.
 
 ## 1.3 Significance
-Eating is inherently a social activity. From sitting down with your family at dinner to going to a restaurant to celebrate a milestone, the act of eating good food encompasses a large part of our social experiences. However, opportunities to share these experiences and discover new places together are increasingly mediated by fragmented online platforms. 
+Eating is inherently social, from family dinners to milestone celebrations. Yet the ways we share dining experiences and discover new places are scattered across fragmented online platforms.
 
-We believe restaurant discovery can be more engaging when it is treated as a social experience rather than simply a search for the highest-rated establishment. By making it easier to document dining experiences, share opinions with friends, and discover restaurants through community recommendations, our platform aims to extend the social aspect of dining beyond the restaurant itself.
-
-Additionally, a community-driven discovery platform can help increase visibility for local Toronto restaurants and help users make more informed dining decisions.
+We believe restaurant discovery works better as a social experience than as a hunt for the highest-rated spot. By making it easy to record dining experiences, share opinions with friends, and find restaurants through community recommendations, our platform extends the social side of dining beyond the table. A community-driven platform also gives local Toronto restaurants more visibility and helps users make better-informed choices.
 
 # 2. Objectives
 The main objective of this project was to design, develop, and deploy a cloud-hosted food discovery and rating website. The goal of the application was to be able to support:
@@ -72,17 +68,6 @@ Firebase Authentication handles user registration and login, so we did not have 
 ### 3.4.3 External API Integration
 We populated the restaurant catalogue with 300 Toronto venues queried from OpenStreetMap through the Overpass API. A repeatable importer loads them only into an empty database, so deployments never overwrite live data.
 
-## 3.5 Course Requirements
-**Docker and Docker Compose**: The frontend and backend each have a Dockerfile. Docker Compose runs the frontend, backend, PostgreSQL, and a one-shot restaurant import job locally, with a named volume for database data. The same images are deployed to the cluster, so local behaviour matches production. We also ran the Kubernetes manifests on minikube through a Kustomize overlay.
-
-**PostgreSQL and persistent storage**: In production, PostgreSQL uses a PersistentVolumeClaim on DigitalOcean's do-block-storage class, which provisions a block volume. We demonstrated persistence by deleting the database Pod and confirming the data survived. A nightly CronJob runs pg_dump onto a separate volume and keeps 7 days of dumps. A documented restore procedure exists but has not been tested.
-
-**Deployment provider**: We chose DigitalOcean over Fly.io for greater infrastructure control and an integrated service set: managed Kubernetes, Block Storage, Container Registry, and Load Balancers. The cluster runs in Toronto (tor1) on two s-2vcpu-4gb nodes.
-
-**Orchestration**: We chose Kubernetes over Docker Swarm for self-healing, rolling updates, service discovery, and richer workload management. DOKS manages the control plane, so we operate only our workloads.
-
-**Monitoring and observability**: DigitalOcean alert policies email the team when node CPU exceeds 80%, memory exceeds 85%, or disk exceeds 80%. kubectl top and DigitalOcean Insights show resource usage. Readiness and liveness probes, kubectl logs, and cluster events help diagnose unhealthy workloads. We did not implement application-level metrics.
-
 # 4. Features 
 Our application is a social restaurant review platform for Toronto. Its features are designed to exercise the cloud technologies in the course requirements, not just to deliver user functionality.
 
@@ -98,10 +83,15 @@ Our application is a social restaurant review platform for Toronto. Its features
 **Authentication**: Users register and sign in through Firebase Authentication. Protected actions such as reviewing and following require a valid ID token, which the backend verifies on every request.
 
 ## 4.2 How the features meet the course requirements
-**Stateful, relational data (PostgreSQL and persistent storage)**: Users, restaurants, reviews, and follows form a relational model. Reviews reference users and restaurants, and follows link users to users. These records must survive restarts, so they exercise persistent block storage, nightly backups, and the Pod-deletion persistence test.
+**Docker and Docker Compose**: The frontend and backend each have a Dockerfile. Docker Compose runs the frontend, backend, PostgreSQL, and a one-shot restaurant import job locally, with a named volume for database data. The same images are deployed to the cluster, so local behaviour matches production. We also ran the Kubernetes manifests on minikube through a Kustomize overlay.
 
-**Multi-tier, independently deployable services (Docker, Docker Compose, Kubernetes)**: The React frontend, Express API, and database map directly to separate containers and Deployments. Search, review, and feed traffic hits the API, so the API tier benefits most from replicas, probes, and rolling updates.
-Cloud deployment and orchestration (DigitalOcean, Kubernetes):  All features are served through a load balancer and path-based ingress on a managed cluster. This shows end-to-end operation on real cloud infrastructure, not only locally.
+**PostgreSQL and persistent storage**: In production, PostgreSQL uses a PersistentVolumeClaim on DigitalOcean's do-block-storage class, which provisions a block volume. We demonstrated persistence by deleting the database Pod and confirming the data survived. A nightly CronJob runs pg_dump onto a separate volume and keeps 7 days of dumps. A documented restore procedure exists but has not been tested.
+
+**Deployment provider**: We chose DigitalOcean over Fly.io for greater infrastructure control and an integrated service set: managed Kubernetes, Block Storage, Container Registry, and Load Balancers. The cluster runs in Toronto (tor1) on two s-2vcpu-4gb nodes.
+
+**Orchestration**: We chose Kubernetes over Docker Swarm for self-healing, rolling updates, service discovery, and richer workload management. DOKS manages the control plane, so we operate only our workloads.
+
+**Monitoring and observability**: DigitalOcean alert policies email the team when node CPU exceeds 80%, memory exceeds 85%, or disk exceeds 80%. kubectl top and DigitalOcean Insights show resource usage. Readiness and liveness probes, kubectl logs, and cluster events help diagnose unhealthy workloads. We did not implement application-level metrics.
 
 **Monitoring and observability**: Resource alerts, probes, logs, and cluster events let us check the health of the system that serves these features.
 
@@ -113,7 +103,7 @@ MorselFinds is a restaurant rating and review app for Toronto. The steps below w
 
 **1. Create an account and log in**
   1. Click 'Sign up' in the top-right corner.
-  2. Enter your name (2–50 characters), a valid email, and a password. The password needs at least 8 characters, including a letter and a number.
+  2. Enter your name (2–50 characters), a valid email, and a password.
   3. Click 'Create account'.
   4. To return later, click Log in and enter your email and password. Click 'Log out' in the top bar to sign out.
 
@@ -178,7 +168,7 @@ Run the following command to clone the repository:
 Copy example values to own .env file:
 `cp .env.example .env`
 
-Edit `.env`. The defaults work as-is, so the only value you must change is `POSTGRES_PASSWORD`.
+Edit `.env`. The defaults work as-is.
 | **Variable** | **Purpose** |
 |---|---|
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_PORT` | Database name, credentials, and host port |
@@ -214,7 +204,7 @@ Logs: `docker compose logs -f backend`
 ## 6.5 Verification
 ### 6.5.1 Infrastructure health
 ```
-docker compose ps                                  # db, backend, frontend healthy/running; import exited 0
+docker compose ps                                  
 curl -f http://localhost:3000/api/health           # backend and database reachable
 curl -f http://localhost:8080/                     # frontend served
 curl -s "http://localhost:8080/api/restaurants?pageSize=1"   # Nginx proxies /api to the backend 
@@ -261,7 +251,7 @@ docker compose rm -sf db && docker compose up -d --wait
 curl -s "http://localhost:3000/api/restaurants?q=pizza&sort=rating&pageSize=3"    # the review is still there 
 ```
 
-The review survives because the data lives in the postgres_data volume, not the container. Running docker compose down -v instead deletes the volume and the data, which confirms the volume is what holds it.
+The review survives because the data lives in the postgres_data volume, not the container. Running `docker compose down -v` instead deletes the volume and the data, which confirms the volume is what holds it.
 
 ### 6.5.6 Automated tests
 ```
